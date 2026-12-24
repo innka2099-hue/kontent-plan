@@ -1,0 +1,60 @@
+/* Лише для онлайн-версії: вхід, доступи, телефон. Кольори беремо зі styles.css. */
+.gate { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: var(--bg); }
+.gate[hidden] { display: none; }
+.gate form { display: grid; gap: 14px; width: min(440px, 100%); }
+.gate h1 { margin: 0; font-size: 28px; }
+.gate p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.gate #gate-note { min-height: 22px; font-weight: 600; color: var(--ink); }
+.gate .field { margin-top: 0; }
+.gate .field input { font-size: 16px; }
+.gate .btn { justify-self: start; padding: 12px 20px; }
+
+.online-note { position: fixed; left: 50%; bottom: 18px; z-index: 55; width: max-content; max-width: calc(100vw - 32px); transform: translateX(-50%); padding: 10px 14px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 600; }
+.online-note[hidden] { display: none; }
+
+.share-steps { display: grid; gap: 10px; margin: 0 0 12px; padding-left: 20px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.share-steps .field { margin-top: 0; }
+.share-steps .btn { margin-top: 6px; }
+.share-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.settings-panel #access-host { min-height: 18px; margin-top: 8px; font-weight: 600; }
+body[data-role="view"] #import-btn { display: none; }
+
+@media (max-width: 720px) {
+  /* Місяць стає списком днів: сім колонок на телефоні не прочитати. */
+  .pin { padding: 8px 12px; }
+  .pin .dow { display: none; }
+  .top { gap: 8px; min-height: 0; padding: 0; }
+  .titles { order: 1; flex: 1 1 auto; }
+  .gear-btn { order: 2; width: 44px; height: 44px; }
+  .legend { order: 3; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .leg { flex: none; height: 36px; }
+  .save { order: 4; flex: 1 1 100%; min-width: 0; text-align: left; }
+  .month-nav h1 { width: auto; flex: 1; font-size: 17px; }
+  .month-nav button { width: 44px; height: 44px; }
+  .month-nav #refresh, .month-nav #import-btn { display: none; }
+  .workspace { padding: 0 12px; }
+  .board { margin-top: 10px; }
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .day { min-height: 0; padding: 8px 10px; scroll-margin-top: 150px; }
+  .day.empty { display: none; }
+  .day .head { min-height: 36px; margin: 0; }
+  .day:nth-child(1) .n::after { content: " пн"; }
+  .day:nth-child(2) .n::after { content: " вт"; }
+  .day:nth-child(3) .n::after { content: " ср"; }
+  .day:nth-child(4) .n::after { content: " чт"; }
+  .day:nth-child(5) .n::after { content: " пт"; }
+  .day:nth-child(6) .n::after { content: " сб"; }
+  .day:nth-child(7) .n::after { content: " нд"; }
+  .add { width: 44px; height: 36px; font-size: 18px; }
+  .chip .topic { font-size: 14px; }
+  .chip-cap, .chip .net, .chip .state, .pill { font-size: 11px; }
+  .reminders, .role-note { margin: 10px 12px 0; }
+
+  /* 16px, інакше iPhone збільшує сторінку при наборі. */
+  .field input, .field textarea, .field select,
+  .post-panel .net-tags textarea { font-size: 16px; }
+  .post-panel, .settings-panel.panel { padding-left: 16px; padding-right: 16px; }
+  .panel .close { width: 44px; height: 44px; }
+  .share-pair { grid-template-columns: 1fr; }
+  .settings-panel .net-pick { padding: 10px; }
+}
