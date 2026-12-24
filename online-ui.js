@@ -156,7 +156,7 @@
     const params = new URLSearchParams({
       name: ("Календар " + (kind() === "edit" ? "правки" : "перегляд") + (who ? " " + who : "")).slice(0, 40),
       target_name: on.CFG.owner,
-      expires_in: "366",
+      expires_in: "365",
       contents: kind() === "edit" ? "write" : "read",
     });
     return "https://github.com/settings/personal-access-tokens/new?" + params;
