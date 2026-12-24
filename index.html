@@ -88,8 +88,13 @@
       <div id="shares"></div>
       <h3>Мої пристрої</h3>
       <div class="actions">
-        <button class="btn ghost" id="my-phone" type="button">Посилання для мого телефону</button>
+        <button class="btn ghost" id="my-phone" type="button">Відкрити на моєму телефоні</button>
         <button class="btn ghost" id="sign-out" type="button">Вийти тут</button>
+      </div>
+      <div id="phone-block" hidden>
+        <p class="hint">Наведіть камеру телефона на код і відкрийте посилання. Це повний доступ: нікому не показуйте код і не робіть його знімків.</p>
+        <div id="phone-qr"></div>
+        <button class="btn ghost" id="my-phone-copy" type="button">Скопіювати посилання</button>
       </div>
     </div>
   </div>
@@ -118,6 +123,7 @@
 <script src="config.js"></script>
 <script src="merge.js"></script>
 <script src="github-store.js"></script>
+<script src="qr.js"></script>
 <script src="online-ui.js"></script>
 <script src="app.js"></script>
 <script src="import.js"></script>

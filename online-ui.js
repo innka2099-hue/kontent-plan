@@ -220,6 +220,22 @@
     }
   }
 
+  let phoneTimer = null;
+  function hidePhone() {
+    clearTimeout(phoneTimer);
+    el("phone-block").hidden = true;
+    el("phone-qr").innerHTML = "";
+    el("my-phone").textContent = "Відкрити на моєму телефоні";
+  }
+  function showPhone() {
+    el("phone-qr").innerHTML = window.plannerQr(PLACE + "#owner=" + on.token());
+    el("phone-block").hidden = false;
+    el("my-phone").textContent = "Сховати код";
+    el("phone-block").scrollIntoView({ block: "center" });
+    clearTimeout(phoneTimer);
+    phoneTimer = setTimeout(hidePhone, 180000);
+  }
+
   function renderOnlineShares() {
     const list = shares();
     el("shares").innerHTML = list.length ? list.map((item) => (
@@ -265,9 +281,14 @@
     el("access-link").addEventListener("click", (event) => event.target.select());
     el("share-open").addEventListener("click", () => window.open(keyPage(), "_blank", "noopener"));
     el("share-make").addEventListener("click", makeShare);
-    el("my-phone").addEventListener("click", () => {
+    el("my-phone").addEventListener("click", () => (el("phone-block").hidden ? showPhone() : hidePhone()));
+    el("my-phone-copy").addEventListener("click", () => {
       copyLink(PLACE + "#owner=" + on.token(), "Скопійовано. Це повний доступ: відкрийте його лише на своєму телефоні.");
+      el("access-host").scrollIntoView({ block: "center" });
     });
+    // Закрили налаштування: код повного доступу не має лишатися на екрані.
+    new MutationObserver(() => { if (el("settings-modal").hidden) hidePhone(); })
+      .observe(el("settings-modal"), { attributes: true, attributeFilter: ["hidden"] });
     el("sign-out").addEventListener("click", () => {
       if (!confirm("Вийти на цьому пристрої? Список виданих посилань лишиться в цьому браузері.")) return;
       on.forget();
