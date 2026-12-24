@@ -202,8 +202,22 @@
     el("share-key").value = "";
     el("share-name").value = "";
     window.loadShares();
-    window.copyText(shareUrl(item));
-    note.textContent = "Готово. Посилання скопійовано, надішліть його людині.";
+    await copyLink(shareUrl(item), "Готово. Посилання скопійовано, надішліть його людині.");
+  }
+
+  // Не всі браузери дають сторінці писати в буфер. Тоді показуємо посилання, щоб його скопіювали руками.
+  async function copyLink(value, done) {
+    const field = el("access-link");
+    field.hidden = true;
+    field.value = "";
+    try {
+      await navigator.clipboard.writeText(value);
+      el("access-host").textContent = done;
+    } catch (error) {
+      el("access-host").textContent = "Браузер не дав скопіювати. Клацніть у поле нижче й натисніть Ctrl+C:";
+      field.value = value;
+      field.hidden = false;
+    }
   }
 
   function renderOnlineShares() {
@@ -247,11 +261,12 @@
     // Глобальні функції app.js: таблиця доступу тут працює без сервера.
     window.loadShares = async () => renderOnlineShares();
     window.revokeShare = revokeOnline;
+    window.copyText = (value) => copyLink(value, "Посилання скопійовано.");
+    el("access-link").addEventListener("click", (event) => event.target.select());
     el("share-open").addEventListener("click", () => window.open(keyPage(), "_blank", "noopener"));
     el("share-make").addEventListener("click", makeShare);
     el("my-phone").addEventListener("click", () => {
-      window.copyText(PLACE + "#owner=" + on.token());
-      el("access-host").textContent = "Скопійовано. Це повний доступ: відкрийте його лише на своєму телефоні.";
+      copyLink(PLACE + "#owner=" + on.token(), "Скопійовано. Це повний доступ: відкрийте його лише на своєму телефоні.");
     });
     el("sign-out").addEventListener("click", () => {
       if (!confirm("Вийти на цьому пристрої? Список виданих посилань лишиться в цьому браузері.")) return;

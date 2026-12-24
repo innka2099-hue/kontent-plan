@@ -17,6 +17,8 @@
 .share-steps .btn { margin-top: 6px; }
 .share-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .settings-panel #access-host { min-height: 18px; margin-top: 8px; font-weight: 600; }
+.settings-panel #access-link { width: 100%; box-sizing: border-box; margin-top: 8px; }
+.settings-panel #access-link[hidden] { display: none; }
 body[data-role="view"] #import-btn { display: none; }
 
 @media (max-width: 720px) {
