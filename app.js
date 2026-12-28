@@ -437,7 +437,8 @@ function slotPreview(post, file) {
   if (!file) return '<span class="slot-empty">Файлу ще немає</span>';
   const src = esc(uploadUrl(post, file));
   if (isVideoFile(file)) return '<video data-media="' + src + '" controls playsinline preload="metadata"></video>';
-  return '<img data-media="' + src + '" alt="">';
+  return '<button class="slot-zoom" type="button" data-zoom="1" aria-label="Збільшити креатив">' +
+    '<img data-media="' + src + '" alt=""><span class="slot-zoom-hint" aria-hidden="true">Збільшити</span></button>';
 }
 
 function slotHtml(post, key, label, file, read) {
@@ -1249,8 +1250,39 @@ async function refreshFromRepo() {
 
 $("refresh").addEventListener("click", refreshFromRepo);
 
+// ---- Великий перегляд креативу ----
+let zoomFrom = null;
+
+function openZoom(button) {
+  const image = button.querySelector("img");
+  if (!image || !image.currentSrc) return; // ще вантажиться або не завантажилась
+  zoomFrom = button;
+  $("zoom-img").src = image.currentSrc;
+  $("zoom").hidden = false;
+  $("zoom-close").focus();
+}
+
+function closeZoom() {
+  $("zoom").hidden = true;
+  $("zoom-img").removeAttribute("src");
+  if (zoomFrom && zoomFrom.isConnected) zoomFrom.focus();
+  zoomFrom = null;
+}
+
+// Виділяли текст і відпустили мишу за краєм вікна: браузер шле click на тло,
+// але натискання почалось усередині, тому вікно не закриваємо.
+let pressedOn = null;
+document.addEventListener("pointerdown", (event) => { pressedOn = event.target; }, true);
+document.addEventListener("click", (event) => {
+  if (event.detail && event.target.classList.contains("modal") && pressedOn !== event.target) event.stopImmediatePropagation();
+}, true);
+
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
+  if (!$("zoom").hidden) {
+    closeZoom();
+    return;
+  }
   if (eraseId) {
     hideErase();
     return;
@@ -1404,6 +1436,15 @@ document.addEventListener("click", (event) => {
   if (suppressClick) {
     suppressClick = false;
     event.preventDefault();
+    return;
+  }
+  if (event.target.closest("#zoom")) {
+    closeZoom();
+    return;
+  }
+  const zoom = event.target.closest("[data-zoom]");
+  if (zoom) {
+    openZoom(zoom);
     return;
   }
   if (event.target.id === "erase-yes") {
