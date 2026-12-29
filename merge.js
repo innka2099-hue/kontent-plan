@@ -36,7 +36,7 @@
   }
 
   function mergePlan(base, mine, theirs) {
-    const lists = ["posts", "networks", "statuses"];
+    const lists = ["posts", "networks", "statuses", "ideas"];
     const rest = (plan) => {
       const copy = Object.assign({}, plan);
       for (const key of lists.concat("revision")) delete copy[key];

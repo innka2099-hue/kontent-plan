@@ -120,6 +120,7 @@
     const out = Object.assign({}, doc);
     out.marks = out.marks || {};
     out.posts = Array.isArray(out.posts) ? out.posts : [];
+    out.ideas = Array.isArray(out.ideas) ? out.ideas : [];
     out.networks = window.cleanNetworks(out.networks);
     out.statuses = window.cleanStatuses(out.statuses);
     return out;

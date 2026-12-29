@@ -743,6 +743,7 @@ function renderPanel() {
     (read ? "" : '<div class="actions">' +
       '<button class="btn primary" id="save-post" type="button">Зберегти</button>' +
       '<span class="save-note" id="save-note" role="status"></span>' +
+      (window.renderNotes ? '<button class="btn ghost" id="note-post" type="button" title="Перенести тему в нотатник і прибрати допис із календаря">У нотатник</button>' : "") +
       '<button class="btn ghost" id="copy-post" type="button">Копіювати</button>' +
       '<button class="btn danger" id="remove" type="button">Видалити</button>' +
     "</div>")
@@ -755,6 +756,7 @@ function paint() {
   renderCalendar();
   renderReminders();
   renderPanel();
+  if (window.renderNotes) window.renderNotes(); // нотатник тем є лише в онлайн-версії
 }
 
 function addPost(date) {
