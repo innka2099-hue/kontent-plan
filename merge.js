@@ -7,7 +7,7 @@
   function mergeObject(base, mine, theirs) {
     const out = Object.assign({}, theirs);
     for (const key of new Set([...Object.keys(base), ...Object.keys(mine)])) {
-      if (same(base[key], mine[key])) continue;
+      if (key === "__proto__" || same(base[key], mine[key])) continue;
       if (mine[key] === undefined) delete out[key];
       else if (plain(mine[key]) && plain(out[key])) out[key] = mergeObject(plain(base[key]) ? base[key] : {}, mine[key], out[key]);
       else out[key] = mine[key];
@@ -16,6 +16,7 @@
   }
 
   function mergeList(base, mine, theirs) {
+    if (!Array.isArray(mine)) return theirs || []; // списку немає зовсім: це збій, а не видалення всього
     const byId = (list) => new Map((list || []).map((item) => [item.id, item]));
     const was = byId(base);
     const now = byId(mine);

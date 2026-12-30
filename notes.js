@@ -153,7 +153,7 @@
       status: "draft",
       date: old.date && old.date >= todayKey() ? old.date : defaultDate(),
     });
-    if (postById(post.id)) post.id = crypto.randomUUID();
+    if (!post.id || postById(post.id)) post.id = crypto.randomUUID();
     plan.ideas = ideas().filter((item) => item.id !== id);
     plan.posts.push(post);
     openPost(post.id);
@@ -212,7 +212,13 @@
   });
 
   $("notes").addEventListener("change", (event) => {
-    const { noteState, noteKind } = event.target.dataset;
+    const { noteState, noteKind, noteTitle } = event.target.dataset;
+    const named = byId(noteTitle);
+    if (named && !readOnly() && !named.title.trim()) {
+      named.title = "Без теми"; // порожню тему не знайти й не видалити свідомо
+      renderNotes();
+      touch();
+    }
     const idea = byId(noteState || noteKind);
     if (!idea || readOnly()) return;
     if (noteState) idea.status = event.target.value;

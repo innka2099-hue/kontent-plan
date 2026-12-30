@@ -16,6 +16,7 @@
   const FILE_OK = /\.(png|jpe?g|gif|mp4|mov)$/i;
   let picked = []; // File[] з обраної папки
   let rows = []; // розібрані рядки для перегляду
+  let running = false; // поки йде імпорт, вікно не закриваємо: інакше план перечитається посеред запису
 
   const norm = (value) => String(value || "").toLowerCase().replace(/[\s_\-·.]+/g, "").replace(/ё/g, "е");
   const stripDir = (file) => (file.webkitRelativePath || file.name).split("/").slice(1).join("/");
@@ -260,6 +261,7 @@
     const go = document.getElementById("imp-go");
     const status = document.getElementById("imp-status");
     go.disabled = true;
+    running = true;
     const errors = [];
     let created = 0, updated = 0;
     for (let i = 0; i < todo.length; i++) {
@@ -304,7 +306,9 @@
         }
       }
     }
+    running = false;
     paint();
+    document.body.classList.add("modal-open"); // paint() зняв позначку, а вікно ще відкрите
     touch();
     status.innerHTML = "Готово: нових постів " + created + ", оновлено " + updated + "." +
       (errors.length ? '<div class="imp-bad">Не завантажились файли:<br>' + errors.map(esc).join("<br>") + "</div>" : "");
@@ -326,6 +330,7 @@
   }
 
   function closeImport() {
+    if (running) return;
     document.getElementById("import-modal").hidden = true;
     document.body.classList.remove("modal-open");
   }

@@ -2,6 +2,9 @@
 // але читає й пише файли в приватному репозиторії через GitHub API.
 // Вантажиться до app.js.
 (function () {
+  // Чужий сайт відкрив календар у рамці: не працюємо, щоб кліки не можна було підмінити.
+  if (window.top !== window.self) return;
+
   const CFG = window.PLANNER_ONLINE;
   const REPO = "/repos/" + CFG.owner + "/" + CFG.repo;
   const KEY = "planner-online-access";
@@ -58,8 +61,11 @@
 
   const fromLink = parseLink(location.hash);
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
-  if (fromLink) remember(fromLink);
-  else access = readSaved(sessionStorage) || readSaved(localStorage);
+  access = readSaved(sessionStorage) || readSaved(localStorage);
+  // Чуже або зіпсоване посилання не має затерти робочий вхід: спершу його перевіряє online-ui.js.
+  let offered = null;
+  if (fromLink && access && access.token !== fromLink.token) offered = fromLink;
+  else if (fromLink) remember(fromLink);
   window.addEventListener("hashchange", () => { if (parseLink(location.hash)) location.reload(); });
 
   // ---- GitHub API ----
@@ -116,11 +122,19 @@
   let remote = null; // { doc, sha } що лежить на GitHub
   let view = null; // що цей браузер востаннє прочитав або зберіг
 
+  // Биті записи не мають ламати сторінку; допис без id отримує сталий id, щоб не загубитися.
+  const cleanItems = (list, prefix) => list.filter((item) => item && typeof item === "object" && !Array.isArray(item))
+    .map((item, index) => (typeof item.id === "string" && item.id ? item : Object.assign({}, item, { id: prefix + index })));
+  const text = (value) => (typeof value === "string" ? value : "");
+
   function normal(doc) {
+    if (!doc || !Array.isArray(doc.posts)) throw new Error("План у сховищі пошкоджено. Нічого не змінюю, поверніть попередню версію");
     const out = Object.assign({}, doc);
     out.marks = out.marks || {};
-    out.posts = Array.isArray(out.posts) ? out.posts : [];
-    out.ideas = Array.isArray(out.ideas) ? out.ideas : [];
+    out.posts = cleanItems(out.posts, "post-").map((post) => (typeof post.date === "string" ? post : Object.assign({}, post, { date: "" })));
+    out.ideas = cleanItems(Array.isArray(out.ideas) ? out.ideas : [], "idea-").map((idea) => (
+      typeof idea.title === "string" ? idea : Object.assign({}, idea, { title: text(idea.title) })
+    ));
     out.networks = window.cleanNetworks(out.networks);
     out.statuses = window.cleanStatuses(out.statuses);
     return out;
@@ -146,7 +160,11 @@
   }
 
   async function savePlan(sent) {
+    // Без прочитаного плану або без списку дописів це збій, а не правка: не пишемо нічого.
+    if (!view || !sent || !Array.isArray(sent.posts)) throw new Error("Не збереглось: план не завантажено. Оновіть сторінку");
     for (let attempt = 0; attempt < 5; attempt += 1) {
+      if (!remote) await loadRemote();
+      if (same(content(view), content(sent))) return remote.doc; // правок немає, зайвий коміт не потрібен
       const doc = mergePlan(view, sent, remote.doc);
       if (same(content(doc), content(remote.doc))) {
         view = sent;
@@ -167,7 +185,6 @@
       if (!conflict(res)) await fail(res, "Не збереглось");
       await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
       remote = null;
-      await loadRemote();
     }
     throw new Error("Не збереглось: план зараз змінює інша людина");
   }
@@ -178,9 +195,10 @@
   function readFile(path) {
     if (!blobs.has(path)) {
       const job = (async () => {
+        const type = MIME[path.split(".").pop().toLowerCase()];
+        if (!path || !type) throw new Error("Такий тип файлу календар не відкриває");
         const res = await call(filePath(path), { accept: "application/vnd.github.raw+json" });
         if (!res.ok) await fail(res, res.status === 404 ? "Файлу немає в онлайн-сховищі" : "Файл не завантажився");
-        const type = MIME[path.split(".").pop().toLowerCase()] || "application/octet-stream";
         return new Blob([await res.arrayBuffer()], { type });
       })();
       blobs.set(path, job);
@@ -215,8 +233,13 @@
 
   // "/uploads/<пост>/<файл>" або "/creatives/<файл>" → шлях у репозиторії
   function mediaPath(url) {
-    const parts = String(url).replace(/^\//, "").split("/").map(decodeURIComponent);
-    const ok = parts.length > 1 && /^(uploads|creatives)$/.test(parts[0]) && parts.every((part) => part && part !== "." && part !== "..");
+    let parts;
+    try {
+      parts = String(url).replace(/^\//, "").split("/").map(decodeURIComponent);
+    } catch (error) {
+      return "";
+    }
+    const ok = parts.length > 1 && /^(uploads|creatives)$/.test(parts[0]) && parts.every((part) => part && part !== "." && part !== ".." && !/[/\\\0]/.test(part));
     return ok ? parts.join("/") : "";
   }
 
@@ -288,6 +311,7 @@
 
   window.PlannerOnline = {
     call, readFile, mediaPath, remember, forget, parseLink, TOKEN, REPO, CFG,
+    offered: () => offered,
     role: () => access && access.role,
     token: () => access && access.token,
     // Чи є в плані на сторінці зміни, яких ще немає на GitHub.

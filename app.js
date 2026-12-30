@@ -133,6 +133,11 @@ function postById(id) {
   return plan.posts.find((item) => item.id === id);
 }
 
+// Поки файл вантажився, план могли перечитати, а допис перенести в нотатник: шукаємо актуальний запис.
+function livePost(id) {
+  return postById(id) || (plan.ideas || []).map((idea) => idea.post).find((post) => post && post.id === id);
+}
+
 function setSave(kind, text) {
   const node = $("save");
   node.className = "save" + (kind ? " " + kind : "");
@@ -356,7 +361,11 @@ function pingReminders() {
   renderReminders();
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   const key = todayKey();
-  const seen = new Set(JSON.parse(localStorage.getItem("planner-ping") || "[]"));
+  let shown = [];
+  try {
+    shown = JSON.parse(localStorage.getItem("planner-ping") || "[]");
+  } catch (error) {}
+  const seen = new Set(Array.isArray(shown) ? shown : []);
   let changed = false;
   postsToday().forEach((post) => {
     const token = key + ":" + post.id;
@@ -590,7 +599,7 @@ function switchNet(id) {
 
 async function uploadSlot(file, key) {
   if (role === "view" || !file) return;
-  const post = postById(selectedId);
+  let post = postById(selectedId);
   if (!post) return;
   if (!/\.(png|jpe?g|gif|mp4|mov)$/i.test(file.name || "")) {
     setSave("bad", "Потрібен файл PNG, JPG, GIF, MP4 або MOV");
@@ -610,6 +619,11 @@ async function uploadSlot(file, key) {
     }
     if (!res.ok || !body.file) {
       setSave("bad", body.error || "Не вдалося завантажити (код " + res.status + ")");
+      return;
+    }
+    post = livePost(post.id);
+    if (!post) {
+      setSave("bad", "Допис видалено, файл не додано");
       return;
     }
     if (key === "cover") {
@@ -716,7 +730,7 @@ function renderPanel() {
   const nets = allNetworks();
   const allChosen = nets.every((entry) => chosen.has(entry.id));
   const statuses = statusOptions(post.status).map((entry) => (
-    '<option value="' + entry.id + '"' + (entry.id === post.status ? " selected" : "") + ">" + esc(entry.label) + "</option>"
+    '<option value="' + esc(entry.id) + '"' + (entry.id === post.status ? " selected" : "") + ">" + esc(entry.label) + "</option>"
   )).join("");
   const read = role === "view";
   const lock = read ? " readonly" : "";
@@ -785,7 +799,7 @@ function addPost(date) {
 
 async function upload(file, postId) {
   if (role === "view") return;
-  const post = postById(postId || selectedId);
+  let post = postById(postId || selectedId);
   if (!post || !file) return;
   const kind = mediaKind(file);
   if (!kind) {
@@ -836,6 +850,8 @@ async function upload(file, postId) {
   if (previous && previous !== body.file) {
     await fetch("/api/creative?file=" + encodeURIComponent(previous), { method: "DELETE" });
   }
+  post = livePost(post.id);
+  if (!post) return;
   post.creative = body.file;
   if (post.status === "draft") post.status = "planned";
   paint();
@@ -1221,20 +1237,37 @@ function applyRole(next) {
 }
 
 async function reloadPlan() {
+  const before = JSON.stringify(plan);
   const res = await fetch("/api/plan", { cache: "no-store" });
-  plan = await res.json();
+  const next = await res.json();
+  // Помилка замість плану: лишаємо на сторінці те, що є, інакше порожнеча збереглася б як правка.
+  if (!res.ok || !Array.isArray(next.posts)) throw new Error(next.error || "План не завантажився");
+  // Хтось друкував, поки план вантажився: накладаємо ці правки на свіжий план.
+  const typed = window.PlannerMerge && JSON.stringify(plan) !== before;
+  plan = typed ? window.PlannerMerge.mergePlan(JSON.parse(before), plan, next) : next;
   if (!plan.marks) plan.marks = {};
   plan.networks = cleanNetworks(plan.networks);
   plan.statuses = cleanStatuses(plan.statuses);
   activeNets = new Set(allNetworks().map((item) => item.id));
   paint();
+  if (typed) touch();
 }
 
 async function refreshFromRepo() {
+  if (!plan) {
+    location.reload();
+    return;
+  }
   const button = $("refresh");
   button.disabled = true;
   setSave("", "Оновлення…");
   try {
+    // Спершу записуємо своє: інакше щойно набране зникло б.
+    clearTimeout(saveTimer);
+    if (role !== "view" && !(await save())) {
+      setSave("bad", "Не оновлено: спершу треба зберегти зміни. Спробуйте ще раз");
+      return;
+    }
     const res = await fetch("/api/sync", { method: "POST" });
     const data = await res.json().catch(() => ({}));
     await reloadPlan();
@@ -1244,7 +1277,7 @@ async function refreshFromRepo() {
       setSave("bad", "Не вдалося оновити: " + (data.message || "перезапустіть планер"));
     }
   } catch (error) {
-    setSave("bad", "Немає зв'язку з сервером");
+    setSave("bad", "Не вдалося оновити. Показую попередню версію");
   } finally {
     button.disabled = false;
   }
@@ -1652,7 +1685,12 @@ async function boot() {
     viewMonth = Number(saved.slice(5, 7)) - 1;
   }
   const res = await fetch("/api/plan");
-  plan = await res.json();
+  const first = await res.json();
+  if (!res.ok || !Array.isArray(first.posts)) {
+    setSave("bad", "План не завантажився. Оновіть сторінку");
+    return;
+  }
+  plan = first;
   if (!plan.marks) plan.marks = {};
   plan.networks = cleanNetworks(plan.networks);
   plan.statuses = cleanStatuses(plan.statuses);

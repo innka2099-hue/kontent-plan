@@ -40,12 +40,34 @@
     el("gate-note").textContent = message || "";
     el("gate").hidden = false;
     return new Promise((resolve) => {
-      entered = reload ? () => location.reload() : resolve;
+      // Ключ перестав діяти посеред роботи: після нового входу спершу записуємо незбережене.
+      entered = reload ? async () => {
+        if (plan && on.role() !== "view" && on.dirty(plan)) {
+          applyRole(on.role());
+          if (!(await save())) return;
+        }
+        location.reload();
+      } : resolve;
     });
+  }
+
+  // Відкрили посилання, а тут уже є інший вхід: міняємо його лише на робочий, а вхід власниці ще й питаємо.
+  async function takeOffer() {
+    const next = on.offered();
+    if (!next) return;
+    const problem = await tryToken(next.token);
+    if (problem) {
+      on.problem("Нове посилання не відкрилося: " + problem + ". Лишаю попередній вхід");
+      return;
+    }
+    if (on.role() === "owner" && next.role === "owner" &&
+      !confirm("На цьому пристрої вже є ваш вхід. Замінити його ключем із посилання? Погоджуйтеся, лише якщо створили це посилання самі.")) return;
+    on.remember(next);
   }
 
   on.enter = async () => {
     let message = "";
+    await takeOffer();
     if (on.token()) {
       message = await tryToken(on.token());
       if (!message) return;
@@ -83,6 +105,7 @@
     const path = on.mediaPath(node.dataset.media);
     node.removeAttribute("data-media");
     try {
+      if (!path) throw new Error("Файлу немає в онлайн-сховищі");
       node.src = blobUrl(await on.readFile(path));
     } catch (error) {
       const text = document.createElement("span");
@@ -289,8 +312,9 @@
     // Закрили налаштування: код повного доступу не має лишатися на екрані.
     new MutationObserver(() => { if (el("settings-modal").hidden) hidePhone(); })
       .observe(el("settings-modal"), { attributes: true, attributeFilter: ["hidden"] });
-    el("sign-out").addEventListener("click", () => {
+    el("sign-out").addEventListener("click", async () => {
       if (!confirm("Вийти на цьому пристрої? Список виданих посилань лишиться в цьому браузері.")) return;
+      if (unsaved() && !(await save()) && !confirm("Останні зміни не збереглися. Усе одно вийти й втратити їх?")) return;
       on.forget();
       location.reload();
     });
