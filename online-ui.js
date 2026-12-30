@@ -295,10 +295,29 @@
     }
   }
 
+  // ---- Кнопка «Оновити»: сіра, коли все свіже, зелена, коли на GitHub є новіші зміни ----
+  function markUpdates(ready) {
+    const button = el("refresh");
+    button.classList.toggle("has-updates", ready);
+    button.title = ready ? "Є оновлення. Натисніть, щоб показати" : "Оновлень немає";
+    button.setAttribute("aria-label", ready ? "Оновити, є оновлення" : "Оновити, оновлень немає");
+  }
+
   // ---- Після app.js ----
   document.addEventListener("DOMContentLoaded", () => {
     // Глобальні функції app.js: таблиця доступу тут працює без сервера.
     window.loadShares = async () => renderOnlineShares();
+    // Після перечитування плану кнопка знову сіра, а вибрані мережі лишаються вибраними.
+    const read = window.reloadPlan;
+    window.reloadPlan = async () => {
+      const known = new Set(allNetworks().map((item) => item.id));
+      const shown = activeNets;
+      await read();
+      activeNets = new Set(allNetworks().map((item) => item.id).filter((id) => shown.has(id) || !known.has(id)));
+      paint();
+      markUpdates(false);
+    };
+    markUpdates(false);
     window.revokeShare = revokeOnline;
     window.copyText = (value) => copyLink(value, "Посилання скопійовано.");
     el("access-link").addEventListener("click", (event) => event.target.select());
@@ -320,7 +339,8 @@
     });
   });
 
-  // ---- Чужі зміни підтягуються самі ----
+  // ---- Чужі зміни ----
+  // Є кнопка «Оновити»: вона зеленіє й чекає натискання. Немає її (телефон, гості): зміни підтягуються самі.
   const unsaved = () => role !== "view" && on.dirty(plan);
   let lastCheck = 0;
   async function follow() {
@@ -331,12 +351,11 @@
       return;
     }
     try {
-      if (!(await on.behind()) || unsaved() || saving || dragId || document.body.classList.contains("modal-open")) return;
-      const known = new Set(allNetworks().map((item) => item.id));
-      const shown = activeNets;
+      const ready = await on.behind();
+      markUpdates(ready);
+      if (!ready || el("refresh").offsetParent) return;
+      if (unsaved() || saving || dragId || document.body.classList.contains("modal-open")) return;
       await reloadPlan();
-      activeNets = new Set(allNetworks().map((item) => item.id).filter((id) => shown.has(id) || !known.has(id)));
-      paint();
     } catch (error) {
       if (error.status === 401) on.problem(error.message, 401);
     }

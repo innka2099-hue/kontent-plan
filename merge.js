@@ -1,8 +1,10 @@
 // Злиття змін двох людей. base: що бачив цей браузер, mine: що він хоче зберегти,
 // theirs: що зараз лежить на GitHub. Беремо чуже і накладаємо лише власні правки.
 (function (root) {
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const plain = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  // Порядок полів після злиття інший, а вміст той самий: порівнюємо лише вміст.
+  const sorted = (key, value) => (plain(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) : value);
+  const same = (a, b) => JSON.stringify(a, sorted) === JSON.stringify(b, sorted);
 
   function mergeObject(base, mine, theirs) {
     const out = Object.assign({}, theirs);

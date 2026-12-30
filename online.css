@@ -21,6 +21,10 @@
 .settings-panel #access-link[hidden] { display: none; }
 #phone-qr svg { display: block; width: min(300px, 100%); margin: 10px 0; border-radius: 8px; }
 body[data-role="view"] #import-btn { display: none; }
+.month-nav #refresh { background: #D3D6D9; color: #3A3F44; box-shadow: none; }
+.month-nav #refresh:hover { background: #C5C9CD; }
+.month-nav #refresh.has-updates { background: #1B7F45; color: #fff; }
+.month-nav #refresh.has-updates:hover { background: #166A39; }
 
 @media (max-width: 720px) {
   /* Місяць стає списком днів: сім колонок на телефоні не прочитати. */
